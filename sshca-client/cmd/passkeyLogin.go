@@ -75,7 +75,9 @@ func passkeyGraphQLClient(server string) (*graphql.Client, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer conn.Close(websocket.StatusNormalClosure, "")
+	defer func() {
+		_ = conn.Close(websocket.StatusNormalClosure, "")
+	}()
 
 	message, err := readClientLoginMessage(ctx, conn)
 	if err != nil {
