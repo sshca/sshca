@@ -1,9 +1,15 @@
-import { AuthenticationError } from "../../../errors";
 import { generateRegistrationOptions } from "@simplewebauthn/server";
-import prisma from "../../../prisma";
-import { verifyAuth } from "../../../verifyauth";
+import type { Request, Response } from "express";
+import { AuthenticationError } from "../../../errors";
 import {
-  challengeExpiresAt,
+  assertManageRateLimit,
+  requireFullLogin,
+  requireRecentAuth,
+  savePasskeyChallenge,
+} from "../../../passkeys";
+import prisma from "../../../prisma";
+import { AuthUser } from "../../../verifyauth";
+import {
   parseTransports,
   userIdToHandle,
   webauthnConfig,
@@ -12,23 +18,19 @@ import {
 export const beginPasskeyRegistration = async (
   _: any,
   _args: any,
-  { user }: { user: { id?: string; admin?: boolean; fullLogin?: boolean } },
+  { user, req, res }: { user: AuthUser; req: Request; res: Response },
 ) => {
-  if (!verifyAuth(user) || !user.id) {
-    throw new AuthenticationError("Invalid Auth");
-  }
+  const userId = requireFullLogin(user);
+  requireRecentAuth(user);
+  assertManageRateLimit(req, userId);
 
   const userData = await prisma.user.findUnique({
-    where: { id: user.id },
+    where: { id: userId },
     include: { passkeys: true },
   });
   if (!userData) {
     throw new AuthenticationError("Invalid Auth");
   }
-
-  await prisma.passkeyChallenge.deleteMany({
-    where: { expiresAt: { lt: new Date() } },
-  });
 
   const { rpName, rpID } = webauthnConfig();
   const options = await generateRegistrationOptions({
@@ -48,17 +50,10 @@ export const beginPasskeyRegistration = async (
       userVerification: "required",
     },
   });
-
   options.user.id = userIdToHandle(userData.id);
 
-  await prisma.passkeyChallenge.create({
-    data: {
-      challenge: options.challenge,
-      expiresAt: challengeExpiresAt(),
-      type: "REGISTRATION",
-      userId: userData.id,
-    },
+  return savePasskeyChallenge(res, options, {
+    type: "REGISTRATION",
+    userId: userData.id,
   });
-
-  return JSON.stringify(options);
 };

@@ -1,25 +1,24 @@
 import { generateAuthenticationOptions } from "@simplewebauthn/server";
-import prisma from "../../../prisma";
-import { challengeExpiresAt, webauthnConfig } from "../../../webauthn";
+import type { Request, Response } from "express";
+import {
+  assertLoginRateLimit,
+  savePasskeyChallenge,
+} from "../../../passkeys";
+import { webauthnConfig } from "../../../webauthn";
 
-export const beginPasskeyLogin = async () => {
-  await prisma.passkeyChallenge.deleteMany({
-    where: { expiresAt: { lt: new Date() } },
-  });
-
+export const beginPasskeyLogin = async (
+  _: any,
+  _args: any,
+  { req, res }: { req: Request; res: Response },
+) => {
+  assertLoginRateLimit(req);
   const { rpID } = webauthnConfig();
   const options = await generateAuthenticationOptions({
     rpID,
     userVerification: "required",
   });
-
-  await prisma.passkeyChallenge.create({
-    data: {
-      challenge: options.challenge,
-      expiresAt: challengeExpiresAt(),
-      type: "AUTHENTICATION",
-    },
+  return savePasskeyChallenge(res, options, {
+    type: "AUTHENTICATION",
+    userId: null,
   });
-
-  return JSON.stringify(options);
 };

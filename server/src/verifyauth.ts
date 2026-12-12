@@ -1,7 +1,14 @@
+export type AuthUser = {
+  id?: string;
+  admin?: boolean;
+  fullLogin?: boolean;
+  authTime?: number;
+};
+
 export const verifyAuth = (
-  user: { id?: string; admin?: boolean; fullLogin?: boolean },
+  user: AuthUser,
   needAdmin = true,
-  needFullLogin = true
+  needFullLogin = true,
 ): boolean => {
   if (needFullLogin) {
     if (needAdmin) {

@@ -5,10 +5,7 @@ import { startAuthentication } from "@simplewebauthn/browser";
 import React from "react";
 import { useNavigate } from "react-router";
 import { BEGIN_PASSKEY_LOGIN } from "./__generated__/BEGIN_PASSKEY_LOGIN";
-import {
-  COMPLETE_PASSKEY_LOGIN,
-  COMPLETE_PASSKEY_LOGIN_completePasskeyLogin,
-} from "./__generated__/COMPLETE_PASSKEY_LOGIN";
+import { COMPLETE_PASSKEY_LOGIN } from "./__generated__/COMPLETE_PASSKEY_LOGIN";
 import { FIRST_USER } from "./__generated__/FIRST_USER";
 import { FIRST_USER_SIGNUP } from "./__generated__/FIRST_USER_SIGNUP";
 import { LOGIN } from "./__generated__/LOGIN";
@@ -69,14 +66,12 @@ const Login = () => {
   );
   const { data } = useQuery<FIRST_USER>(FIRST_USER_QUERY);
 
-  function handleLoginResult(
-    result?: COMPLETE_PASSKEY_LOGIN_completePasskeyLogin | null,
-  ) {
-    if (result?.admin) {
-      navigate("/dash");
-    } else {
-      setError("Only admins may login to management interface");
+  function handleLoginResult(result?: { id: string; admin: boolean } | null) {
+    if (!result?.id) {
+      setError("Login failed");
+      return;
     }
+    navigate(result.admin ? "/dash" : "/account");
   }
 
   async function onSubmit(e: React.FormEvent) {
@@ -94,12 +89,8 @@ const Login = () => {
       }
     } else {
       try {
-        const { data } = await login();
-        if (data?.login?.admin) {
-          navigate("/dash");
-        } else {
-          setError("Only admins may login to management interface");
-        }
+        const { data: loginData } = await login();
+        handleLoginResult(loginData?.login);
       } catch (e) {
         if (e instanceof Error) {
           setError(e.message);

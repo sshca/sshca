@@ -1,7 +1,8 @@
-import { UserInputError } from "../errors";
+import { AuthenticationError, UserInputError } from "../errors";
 import sshpk from "sshpk";
+import { hasRecentAuth } from "../webauthn";
 import prisma from "../prisma";
-import { verifyAuth } from "../verifyauth";
+import { AuthUser, verifyAuth } from "../verifyauth";
 
 const formatPasskeys = <
   T extends {
@@ -53,7 +54,7 @@ export const Query = {
       await prisma.user.findMany({
         include: {
           fingerprint: { select: { fingerprint: true } },
-          passkeys: true,
+          passkeys: { orderBy: { createdAt: "asc" } },
         },
       })
     ).map((user) => ({
@@ -66,9 +67,13 @@ export const Query = {
   user: async (
     _: any,
     { id: userId }: { id: string },
-    { user }: { user: { id?: string } },
+    { user }: { user: AuthUser },
   ) => {
-    if (!verifyAuth(user)) {
+    const self =
+      Boolean(user.id) &&
+      user.id === userId &&
+      verifyAuth(user, false, true);
+    if (!verifyAuth(user) && !self) {
       throw new UserInputError("Invalid Auth");
     }
     const fetchedUser = await prisma.user.findUnique({
@@ -76,7 +81,7 @@ export const Query = {
       include: {
         roles: true,
         fingerprint: { select: { fingerprint: true } },
-        passkeys: true,
+        passkeys: { orderBy: { createdAt: "asc" } },
       },
     });
     return {
@@ -142,9 +147,9 @@ export const Query = {
   me: async (
     _parent: any,
     _args: any,
-    { user }: { user: { id?: string; admin?: boolean; fullLogin?: boolean } },
+    { user }: { user: AuthUser },
   ) => {
-    if (!verifyAuth(user) || !user.id) {
+    if (!verifyAuth(user, false, true) || !user.id) {
       return null;
     }
     const fetchedUser = await prisma.user.findUnique({
@@ -152,7 +157,7 @@ export const Query = {
       include: {
         roles: true,
         fingerprint: { select: { fingerprint: true } },
-        passkeys: true,
+        passkeys: { orderBy: { createdAt: "asc" } },
       },
     });
     return fetchedUser
@@ -164,6 +169,16 @@ export const Query = {
           })),
         }
       : null;
+  },
+  reauthenticationRequired: (
+    _parent: any,
+    _args: any,
+    { user }: { user: AuthUser },
+  ) => {
+    if (!verifyAuth(user, false, true) || !user.id) {
+      throw new AuthenticationError("Invalid Auth");
+    }
+    return !hasRecentAuth(user);
   },
   hostVerificationStatus: async (_: any, { id: requestId }: { id: string }) => {
     const status = await prisma.hostVerification.findUnique({
