@@ -44,6 +44,8 @@ jobs:
         run: |
           yarn workspace server prisma generate
           yarn workspace server build
+      - name: Test ES256 passkey verification
+        run: node --test server/src/es256Signature.test.ts
   clientlint:
     name: "Lint Client"
     runs-on: ubuntu-latest
