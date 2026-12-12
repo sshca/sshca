@@ -148,6 +148,7 @@ export default gql`
     ): PasskeyCredential!
     beginPasskeyLogin: String!
     completePasskeyLogin(response: String!): AuthPayload!
+    completeClientLogin(nonce: String!, response: String!): Boolean!
     reauthenticate(password: String!): Boolean!
     beginPasskeyReauthentication: String!
     completePasskeyReauthentication(response: String!): Boolean!

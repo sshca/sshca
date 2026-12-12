@@ -1,3 +1,4 @@
+import { completeClientLogin } from "../clientLogin";
 import { beginKeyLogin } from "./mutations/auth/beginKeyLogin";
 import { beginPasskeyLogin } from "./mutations/auth/beginPasskeyLogin";
 import { beginPasskeyRegistration } from "./mutations/auth/beginPasskeyRegistration";
@@ -49,6 +50,7 @@ export const Mutation = {
   completePasskeyRegistration,
   beginPasskeyLogin,
   completePasskeyLogin,
+  completeClientLogin,
   beginPasskeyReauthentication,
   completePasskeyReauthentication,
   reauthenticate,

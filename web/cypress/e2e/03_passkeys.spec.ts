@@ -358,9 +358,40 @@ describe("Passkeys", () => {
           generateKey(key: $key, subroleId: $subroleId)
         }`,
         { key: PUBLIC_KEY, subroleId },
-      ).then((enrolled) => {
-        expect(enrolled.body.errors).to.eq(undefined);
-        expect(enrolled.body.data.generateKey).to.include("cert");
+      )
+        .its("body.errors.0.message")
+        .should("eq", "Passkey confirmation required");
+      cy.task("client:beginLogin").then((nonce) => {
+        cy.visit(`/cli-login/${nonce}`);
+        cy.contains("button", "Confirm with passkey").click();
+        cy.contains("Return to the terminal").should("be.visible");
+        cy.task("client:waitForToken", { nonce }).then((token) => {
+          cy.clearCookie("token");
+          cy.setCookie("token", token as string, {
+            domain: "localhost",
+            httpOnly: true,
+            sameSite: "strict",
+            secure: false,
+            path: "/",
+          });
+          graphql(
+            `mutation($key: String!, $subroleId: ID!) {
+              generateKey(key: $key, subroleId: $subroleId)
+            }`,
+            { key: PUBLIC_KEY, subroleId },
+          ).then((enrolled) => {
+            expect(enrolled.body.errors).to.eq(undefined);
+            expect(enrolled.body.data.generateKey).to.include("cert");
+          });
+          graphql(
+            `mutation($key: String!, $subroleId: ID!) {
+              generateKey(key: $key, subroleId: $subroleId)
+            }`,
+            { key: PUBLIC_KEY, subroleId },
+          )
+            .its("body.errors.0.message")
+            .should("eq", "Passkey confirmation required");
+        });
       });
     });
 

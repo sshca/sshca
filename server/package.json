@@ -19,7 +19,8 @@
     "graphql-tag": "^2.13.0",
     "jsonwebtoken": "^9.0.3",
     "pg": "^8.23.1",
-    "sshpk": "^1.18.0"
+    "sshpk": "^1.18.0",
+    "ws": "7.5.15"
   },
   "devDependencies": {
     "@types/bcrypt": "^6.0.0",
@@ -30,6 +31,7 @@
     "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^26.6.12",
     "@types/sshpk": "^1.17.5",
+    "@types/ws": "^8.18.1",
     "concurrently": "^10.0.6",
     "esbuild": "^0.28.2",
     "nodemon": "^3.1.14",

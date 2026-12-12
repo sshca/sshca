@@ -1,7 +1,10 @@
-import { AuthenticationError } from "../../../errors";
 import sshpk from "sshpk";
+import {
+  consumeClientCertGrant,
+  releaseClientCertGrant,
+} from "../../../clientLogin";
+import { AuthenticationError } from "../../../errors";
 import prisma from "../../../prisma";
-import { verifyAuth } from "../../../verifyauth";
 
 export const generateKey = async (
   _: any,
@@ -12,13 +15,24 @@ export const generateKey = async (
     key: string;
     subroleId: string;
   },
-  { user }: { user: { id?: string } }
+  { user }: { user: { id?: string; clientSessionId?: string } }
 ) => {
-  if (!user.id || !verifyAuth(user, false, false)) {
-    throw new AuthenticationError("Invalid Auth");
+  const sessionId = await consumeClientCertGrant(user);
+  try {
+    return await issueClientCertificate(user.id!, key, subroleId);
+  } catch (error) {
+    await releaseClientCertGrant(sessionId, user.id!);
+    throw error;
   }
+};
+
+const issueClientCertificate = async (
+  userId: string,
+  key: string,
+  subroleId: string,
+) => {
   const subrole = await prisma.subrole.findFirst({
-    where: { role: { users: { some: { id: user.id } } }, id: subroleId },
+    where: { role: { users: { some: { id: userId } } }, id: subroleId },
     select: {
       id: true,
       host: { select: { caKey: true } },
@@ -39,7 +53,7 @@ export const generateKey = async (
     update: {},
     create: {
       fingerprint,
-      userId: user.id,
+      userId,
     },
   });
   const cert = sshpk.createCertificate(
@@ -82,7 +96,7 @@ export const generateKey = async (
       data: extbuf,
     });
   }
-  cert.signatures.openssh!.keyId = `SSHCA certifcate\nUser:${user.id}\nSubrole:${subrole.id}`;
+  cert.signatures.openssh!.keyId = `SSHCA certifcate\nUser:${userId}\nSubrole:${subrole.id}`;
   const signer = privateKey.createSign("sha512");
   // @ts-expect-error
   const blob = sshpk.Certificate.formats.openssh.toBuffer(cert, true);

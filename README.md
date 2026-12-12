@@ -22,12 +22,13 @@ adds unique constraints for both.
 
 1. run `go install github.com/sshca/sshca/sshca-client@latest`
 2. Add `CertificateFile /tmp/sshca-key.pub` to `~/.ssh/config`
-3. Run an initial password login to enroll your public key and generate a certificate:
-   `sshca-client login --server https://sshca.example.com --email you@example.com --role user@example-host --keyFile ~/.ssh/id_rsa.pub --certFile /tmp/sshca-key.pub`
-4. After the first password login has enrolled your key fingerprint, refresh a certificate without a password:
+3. Sign in to the web UI and register a passkey on your user page
+4. Each certificate requires that passkey. The client prints a confirmation code, opens a browser page showing the same code, and waits for confirmation:
+   `sshca-client login --server https://sshca.example.com --role user@example-host --keyFile ~/.ssh/id_rsa.pub --certFile /tmp/sshca-key.pub`
+5. `genCert` asks for the same passkey confirmation before issuing a certificate:
    `sshca-client genCert --server https://sshca.example.com --role user@example-host --privateKeyFile ~/.ssh/id_rsa --certFile /tmp/sshca-key.pub`
    If `--keyFile` is omitted, the client reads the public key from `--privateKeyFile + ".pub"`.
-5. SSH into target server
+6. SSH into target server
 
 ### Working locally
 

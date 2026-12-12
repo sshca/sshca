@@ -6,10 +6,29 @@ import { hashSync } from "bcrypt";
 import jwt from "jsonwebtoken";
 import prisma from "../../../server/src/prisma";
 
+type PendingClientLogin = {
+  socket: WebSocket;
+  token?: string;
+  waiters: Array<(token: string) => void>;
+};
+
+const pendingClientLogins = new Map<string, PendingClientLogin>();
+
+const socketText = (data: unknown) => {
+  if (typeof data === "string") {
+    return data;
+  }
+  if (data instanceof Buffer) {
+    return data.toString("utf8");
+  }
+  return String(data);
+};
+
 const pluginConfig: Cypress.PluginConfig = (on, config) => {
   on("task", {
     "db:teardown": () => {
       return (async () => {
+        await prisma.clientLoginSession.deleteMany();
         await prisma.passkeyChallenge.deleteMany();
         await prisma.passkeyCredential.deleteMany();
         await prisma.subrole.deleteMany();
@@ -107,6 +126,67 @@ const pluginConfig: Cypress.PluginConfig = (on, config) => {
     "db:challengeCount": async ({ challenge }: { challenge: string }) => {
       return prisma.passkeyChallenge.count({ where: { challenge } });
     },
+    "client:beginLogin": () =>
+      new Promise((resolve, reject) => {
+        const ws = new WebSocket("ws://127.0.0.1:4000/api/client-login");
+        const timer = setTimeout(() => {
+          ws.close();
+          reject(new Error("client login nonce timed out"));
+        }, 5000);
+        ws.addEventListener("error", () => {
+          clearTimeout(timer);
+          reject(new Error("client login socket failed"));
+        });
+        ws.addEventListener("message", (event) => {
+          const message = JSON.parse(socketText(event.data)) as {
+            type?: string;
+            nonce?: string;
+            token?: string;
+          };
+          if (message.type === "nonce" && message.nonce) {
+            clearTimeout(timer);
+            pendingClientLogins.set(message.nonce, { socket: ws, waiters: [] });
+            resolve(message.nonce);
+          }
+          if (message.type === "authorized" && message.token) {
+            const token = message.token;
+            const match = [...pendingClientLogins.entries()].find(
+              ([, value]) => value.socket === ws,
+            );
+            if (!match) {
+              return;
+            }
+            const [nonce, entry] = match;
+            entry.token = token;
+            const waiters = entry.waiters.splice(0);
+            if (waiters.length > 0) {
+              pendingClientLogins.delete(nonce);
+              waiters.forEach((wait) => wait(token));
+            }
+            ws.close();
+          }
+        });
+      }),
+    "client:waitForToken": ({ nonce }: { nonce: string }) =>
+      new Promise((resolve, reject) => {
+        const pending = pendingClientLogins.get(nonce);
+        if (!pending) {
+          reject(new Error("no client login socket"));
+          return;
+        }
+        if (pending.token) {
+          pendingClientLogins.delete(nonce);
+          resolve(pending.token);
+          return;
+        }
+        const timer = setTimeout(() => {
+          reject(new Error("client login confirmation timed out"));
+        }, 20000);
+        pending.waiters.push((token) => {
+          clearTimeout(timer);
+          resolve(token);
+        });
+      }),
     "auth:staleToken": async ({ email }: { email: string }) => {
       const user = await prisma.user.findUnique({ where: { email } });
       if (!user) throw new Error(`No user ${email}`);

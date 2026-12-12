@@ -2769,6 +2769,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@types/ws@npm:^8.18.1":
+  version: 8.18.2
+  resolution: "@types/ws@npm:8.18.2"
+  dependencies:
+    "@types/node": "npm:*"
+  checksum: 10/7d87483731222387ba7d49a752b7eca6c29baeb3439d9c0a2ebe57b06bad0ce868cd850f4794c81aa93a90b2a35d7673c9b0362e7b940aace446144c17a894c2
+  languageName: node
+  linkType: hard
+
 "@typescript/typescript-aix-ppc64@npm:7.0.2":
   version: 7.0.2
   resolution: "@typescript/typescript-aix-ppc64@npm:7.0.2"
@@ -6938,6 +6947,7 @@ __metadata:
     "@types/jsonwebtoken": "npm:^9.0.10"
     "@types/node": "npm:^26.6.12"
     "@types/sshpk": "npm:^1.17.5"
+    "@types/ws": "npm:^8.18.1"
     bcrypt: "npm:^6.0.0"
     concurrently: "npm:^10.0.6"
     cookie-parser: "npm:^1.4.7"
@@ -6954,6 +6964,7 @@ __metadata:
     prisma: "npm:^7.10.1"
     sshpk: "npm:^1.18.0"
     typescript: "npm:^7.0.2"
+    ws: "npm:7.5.15"
   languageName: unknown
   linkType: soft
 
