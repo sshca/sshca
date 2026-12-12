@@ -17,6 +17,7 @@ const Hosts = lazy(() => import("./pages/HostsPage"));
 const UsersPage = lazy(() => import("./pages/UsersPage"));
 const Host = lazy(() => import("./pages/Host"));
 const User = lazy(() => import("./pages/User"));
+const Account = lazy(() => import("./pages/Account"));
 const Role = lazy(() => import("./pages/Role"));
 const VerifyHostCode = lazy(() => import("./pages/VerifyHostCode"));
 const ViewHostRequests = lazy(() => import("./pages/ViewHostRequests"));
@@ -103,6 +104,7 @@ function App() {
             <Route path="/users" element={<Suspense fallback={<Loading />}><UsersPage /></Suspense>} />
             <Route path="/host/:id" element={<Suspense fallback={<Loading />}><Host /></Suspense>} />
             <Route path="/user/:id" element={<Suspense fallback={<Loading />}><User /></Suspense>} />
+            <Route path="/account" element={<Suspense fallback={<Loading />}><Account /></Suspense>} />
             <Route path="/role/:id" element={<Suspense fallback={<Loading />}><Role /></Suspense>} />
             <Route path="/verifyHost/:id" element={<Suspense fallback={<Loading />}><VerifyHostCode /></Suspense>} />
             <Route path="/custom" element={<Suspense fallback={<Loading />}><CustomCertificate /></Suspense>} />

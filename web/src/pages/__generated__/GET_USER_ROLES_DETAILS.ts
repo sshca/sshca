@@ -49,6 +49,7 @@ export interface GET_USER_ROLES_DETAILS_allRoles {
 export interface GET_USER_ROLES_DETAILS {
   user: GET_USER_ROLES_DETAILS_user | null;
   me: GET_USER_ROLES_DETAILS_me | null;
+  reauthenticationRequired: boolean;
   allRoles: GET_USER_ROLES_DETAILS_allRoles[];
 }
 

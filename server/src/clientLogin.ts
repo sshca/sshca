@@ -1,10 +1,20 @@
+import { AuthenticationResponseJSON } from "@simplewebauthn/server";
 import { randomBytes } from "crypto";
-import type { Server, IncomingMessage } from "http";
+import type { Request, Response } from "express";
+import type { IncomingMessage, Server } from "http";
 import type { Duplex } from "stream";
 import WebSocket from "ws";
 import { signClientCertToken } from "./auth";
-import { AuthenticationError } from "./errors";
-import { authenticatePasskey } from "./passkeyAuth";
+import { AuthenticationError, UserInputError } from "./errors";
+import {
+  assertAllowedOrigin,
+  assertLoginRateLimit,
+  consumePasskeyChallenge,
+  finishPasskeyResponse,
+  parsePasskeyJson,
+  readClientData,
+  verifyAndTouchPasskey,
+} from "./passkeys";
 import prisma from "./prisma";
 import { PASSKEY_CHALLENGE_TTL_MS } from "./webauthn";
 
@@ -82,8 +92,39 @@ const socketIsOpen = (sessionId: string) =>
 export const completeClientLogin = async (
   _: any,
   { nonce, response }: { nonce: string; response: string },
+  { req, res }: { req: Request; res: Response },
 ) => {
-  const { userId } = await authenticatePasskey(response);
+  assertLoginRateLimit(req);
+  const parsed = parsePasskeyJson<AuthenticationResponseJSON>(response);
+  if (!parsed?.id || !parsed.response?.clientDataJSON) {
+    throw new UserInputError("Invalid passkey response");
+  }
+  const clientData = readClientData(parsed.response.clientDataJSON);
+  assertAllowedOrigin(clientData.origin);
+
+  return finishPasskeyResponse(res, async () => {
+    await consumePasskeyChallenge(req, {
+      challenge: clientData.challenge,
+      type: "AUTHENTICATION",
+      userId: null,
+    });
+    const passkey = await prisma.passkeyCredential.findUnique({
+      where: { credentialId: parsed.id },
+    });
+    if (!passkey) {
+      throw new AuthenticationError("Invalid passkey");
+    }
+    await verifyAndTouchPasskey({
+      response: parsed,
+      expectedChallenge: clientData.challenge,
+      passkey,
+    });
+    await authorizeClientSession(passkey.userId, nonce);
+    return true;
+  });
+};
+
+const authorizeClientSession = async (userId: string, nonce: string) => {
   const session = await prisma.clientLoginSession.findUnique({
     where: { nonce },
   });
@@ -134,7 +175,6 @@ export const completeClientLogin = async (
     });
     throw new AuthenticationError("Client disconnected");
   }
-  return true;
 };
 
 export const consumeClientCertGrant = async (user: {

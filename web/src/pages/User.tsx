@@ -13,7 +13,12 @@ import {
   Typography,
 } from "@mui/material";
 import { startRegistration } from "@simplewebauthn/browser";
+import React from "react";
 import { useParams } from "react-router";
+import ReauthenticateDialog, {
+  errorMessage,
+  usePrivilegedAction,
+} from "../components/ReauthenticateDialog";
 import { BEGIN_PASSKEY_REGISTRATION } from "./__generated__/BEGIN_PASSKEY_REGISTRATION";
 import { COMPLETE_PASSKEY_REGISTRATION } from "./__generated__/COMPLETE_PASSKEY_REGISTRATION";
 import { DELETE_PASSKEY_CREDENTIAL } from "./__generated__/DELETE_PASSKEY_CREDENTIAL";
@@ -42,6 +47,7 @@ const GET_USER_QUERY = gql`
     me {
       id
     }
+    reauthenticationRequired
     allRoles {
       name
       id
@@ -81,6 +87,10 @@ const User = () => {
     GET_USER_QUERY,
     { variables: { id } },
   );
+  const privileged = usePrivilegedAction(
+    Boolean(data?.reauthenticationRequired),
+  );
+  const [passkeyError, setPasskeyError] = React.useState<string | null>(null);
   const [editRoleUsers] = useMutation<EDIT_USER_ROLES>(
     EDIT_USER_ROLES_MUTATION,
   );
@@ -96,19 +106,34 @@ const User = () => {
   );
 
   async function addPasskey() {
-    const optionsResult = await beginPasskeyRegistration();
-    const options = optionsResult.data?.beginPasskeyRegistration;
-    if (!options) {
-      return;
+    setPasskeyError(null);
+    try {
+      const optionsResult = await beginPasskeyRegistration();
+      const options = optionsResult.data?.beginPasskeyRegistration;
+      if (!options) {
+        return;
+      }
+      const response = await startRegistration({
+        optionsJSON: JSON.parse(options),
+      });
+      const name = window.prompt("Passkey name") || undefined;
+      await completePasskeyRegistration({
+        variables: { response: JSON.stringify(response), name },
+      });
+      await refetch();
+    } catch (caught) {
+      setPasskeyError(errorMessage(caught));
     }
-    const response = await startRegistration({
-      optionsJSON: JSON.parse(options),
-    });
-    const name = window.prompt("Passkey name") || undefined;
-    await completePasskeyRegistration({
-      variables: { response: JSON.stringify(response), name },
-    });
-    refetch();
+  }
+
+  async function removePasskey(passkeyId: string) {
+    setPasskeyError(null);
+    try {
+      await deletePasskeyCredential({ variables: { id: passkeyId } });
+      await refetch();
+    } catch (caught) {
+      setPasskeyError(errorMessage(caught));
+    }
   }
 
   if (error)
@@ -125,6 +150,11 @@ const User = () => {
     );
   return (
     <Paper className="paper">
+      <ReauthenticateDialog
+        open={privileged.open}
+        onClose={() => privileged.setOpen(false)}
+        onSuccess={privileged.onSuccess}
+      />
       <Typography>Email: {data.user.email}</Typography>
       {data.user.fingerprint.length > 0 ? (
         <ul>
@@ -138,26 +168,26 @@ const User = () => {
         <Typography>Fingerprint Not Configured</Typography>
       )}
       <Typography variant="h6">Passkeys</Typography>
+      {passkeyError && (
+        <Typography id="PasskeyError" color="error">
+          {passkeyError}
+        </Typography>
+      )}
       {data.user.passkeys.length > 0 ? (
         <List>
           {data.user.passkeys.map((passkey) => (
             <ListItem
               key={passkey.id}
               secondaryAction={
-                data.me?.id === id && (
-                  <IconButton
-                    edge="end"
-                    aria-label="delete passkey"
-                    onClick={async () => {
-                      await deletePasskeyCredential({
-                        variables: { id: passkey.id },
-                      });
-                      refetch();
-                    }}
-                  >
-                    <Delete />
-                  </IconButton>
-                )
+                <IconButton
+                  edge="end"
+                  aria-label="delete passkey"
+                  onClick={() => {
+                    void privileged.run(() => removePasskey(passkey.id));
+                  }}
+                >
+                  <Delete />
+                </IconButton>
               }
             >
               <ListItemText
@@ -179,7 +209,12 @@ const User = () => {
         <Typography>Passkeys Not Configured</Typography>
       )}
       {data.me?.id === id && (
-        <Button onClick={addPasskey} style={{ marginBottom: "10px" }}>
+        <Button
+          onClick={() => {
+            void privileged.run(addPasskey);
+          }}
+          style={{ marginBottom: "10px" }}
+        >
           Add passkey
         </Button>
       )}

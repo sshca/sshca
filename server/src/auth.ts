@@ -20,5 +20,6 @@ export const signClientCertToken = (userId: string, clientSessionId: string) =>
     {
       expiresIn: "5 minutes",
       algorithm: "RS256",
+      noTimestamp: true,
     },
   );

@@ -1,4 +1,5 @@
 import {
+  AccountCircle,
   ChevronLeft,
   ChevronRight,
   Dashboard,
@@ -59,6 +60,13 @@ const Header = () => {
           </IconButton>
         </div>
         <List>
+          <Divider />
+          <ListItemButton onClick={() => navigate("/account")}>
+            <ListItemIcon>
+              <AccountCircle />
+            </ListItemIcon>
+            <ListItemText primary="Account" />
+          </ListItemButton>
           <Divider />
           <ListItemButton onClick={() => navigate("/dash")}>
             <ListItemIcon>

@@ -122,6 +122,7 @@ export default gql`
     listSubroles: [Subrole!]!
     key: String!
     me: User
+    reauthenticationRequired: Boolean!
   }
 
   type HostGenerationReturn {
@@ -148,6 +149,10 @@ export default gql`
     beginPasskeyLogin: String!
     completePasskeyLogin(response: String!): AuthPayload!
     completeClientLogin(nonce: String!, response: String!): Boolean!
+    reauthenticate(password: String!): Boolean!
+    beginPasskeyReauthentication: String!
+    completePasskeyReauthentication(response: String!): Boolean!
+    renamePasskeyCredential(id: ID!, name: String!): PasskeyCredential!
     deletePasskeyCredential(id: ID!): DeletionReturn
     beginKeyLogin(key: String!): KeyLoginChallenge!
     completeKeyLogin(id: ID!, key: String!, signature: String!): ID!
