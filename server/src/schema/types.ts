@@ -147,6 +147,7 @@ export default gql`
     ): PasskeyCredential!
     beginPasskeyLogin: String!
     completePasskeyLogin(response: String!): AuthPayload!
+    completeClientLogin(nonce: String!, response: String!): Boolean!
     deletePasskeyCredential(id: ID!): DeletionReturn
     beginKeyLogin(key: String!): KeyLoginChallenge!
     completeKeyLogin(id: ID!, key: String!, signature: String!): ID!

@@ -12,3 +12,13 @@ export const setFullLoginCookie = (res: Response, userId: string) => {
     authCookieOptions(),
   );
 };
+
+export const signClientCertToken = (userId: string, clientSessionId: string) =>
+  jwt.sign(
+    { id: userId, fullLogin: false, clientSessionId },
+    process.env.JWT_PRIVATE,
+    {
+      expiresIn: "5 minutes",
+      algorithm: "RS256",
+    },
+  );

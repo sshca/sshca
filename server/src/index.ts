@@ -4,8 +4,10 @@ import cors from "cors";
 import cookieParser from "cookie-parser";
 import { config } from "dotenv-safe";
 import express, { type Request, type Response } from "express";
+import http from "http";
 import jwt, { JwtPayload } from "jsonwebtoken";
 import path from "path";
+import { attachClientLogin } from "./clientLogin";
 import { resolvers } from "./resolvers";
 import { Query } from "./resolvers/queries";
 import prisma from "./prisma";
@@ -14,7 +16,12 @@ config();
 
 async function startApolloServer() {
   const server = new ApolloServer<{
-    user: { id?: string; fullLogin?: boolean; admin?: boolean };
+    user: {
+      id?: string;
+      fullLogin?: boolean;
+      admin?: boolean;
+      clientSessionId?: string;
+    };
     req: Request;
     res: Response;
   }>({
@@ -39,6 +46,10 @@ async function startApolloServer() {
             : undefined;
           const id = typeof payload?.id === "string" ? payload.id : undefined;
           const fullLogin = Boolean(payload?.fullLogin);
+          const clientSessionId =
+            typeof payload?.clientSessionId === "string"
+              ? payload.clientSessionId
+              : undefined;
           const userData = id
             ? await prisma.user.findUnique({
                 where: { id },
@@ -51,7 +62,10 @@ async function startApolloServer() {
           return {
             req,
             res,
-            user: userData && id ? { id, fullLogin, admin } : {},
+            user:
+              userData && id
+                ? { id, fullLogin, admin, clientSessionId }
+                : {},
           };
         } catch {
           return { req, res, user: {} };
@@ -65,8 +79,10 @@ async function startApolloServer() {
   app.get("/{*path}", function (request, response) {
     response.sendFile(path.resolve("build", "index.html"));
   });
+  const httpServer = http.createServer(app);
+  attachClientLogin(httpServer);
   await new Promise<void>((resolve) =>
-    app.listen({ port: 4000 }, () => resolve())
+    httpServer.listen({ port: 4000 }, () => resolve())
   );
   console.log("🚀 Server ready at port 4000 with path /api/graphql");
 }

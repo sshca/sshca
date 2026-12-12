@@ -21,6 +21,7 @@ const Role = lazy(() => import("./pages/Role"));
 const VerifyHostCode = lazy(() => import("./pages/VerifyHostCode"));
 const ViewHostRequests = lazy(() => import("./pages/ViewHostRequests"));
 const CustomCertificate = lazy(() => import("./pages/CustomCertificate"));
+const ClientLogin = lazy(() => import("./pages/ClientLogin"));
 
 const link = createHttpLink({
   uri: "/api/graphql",
@@ -95,6 +96,7 @@ function App() {
           <Header />
           <Routes>
             <Route path="/" element={<Suspense fallback={<Loading />}><Login /></Suspense>} />
+            <Route path="/cli-login/:nonce" element={<Suspense fallback={<Loading />}><ClientLogin /></Suspense>} />
             <Route path="/dash" element={<Suspense fallback={<Loading />}><Dash /></Suspense>} />
             <Route path="/roles" element={<Suspense fallback={<Loading />}><Roles /></Suspense>} />
             <Route path="/hosts" element={<Suspense fallback={<Loading />}><Hosts /></Suspense>} />

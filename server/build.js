@@ -19,6 +19,7 @@ build({
     "dotenv-safe",
     "cookie-parser",
     "@prisma/client",
+    "ws",
   ],
 })
   .then(console.log)

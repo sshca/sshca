@@ -16,9 +16,10 @@ model User {
   password  String
   roles     Role[]
 
-  fingerprint       UserFingerprint[]
-  passkeys          PasskeyCredential[]
-  passkeyChallenges PasskeyChallenge[]
+  fingerprint         UserFingerprint[]
+  passkeys            PasskeyCredential[]
+  passkeyChallenges   PasskeyChallenge[]
+  clientLoginSessions ClientLoginSession[]
 }
 
 model Role {
@@ -53,6 +54,18 @@ model KeyLoginChallenge {
   expiresAt   DateTime
   nonce       String
   fingerprint Bytes
+}
+
+model ClientLoginSession {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+  nonce     String   @unique
+  consumed  Boolean  @default(false)
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String?
+
+  @@index([expiresAt])
 }
 
 model PasskeyCredential {
