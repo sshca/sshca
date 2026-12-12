@@ -74,13 +74,14 @@ model PasskeyCredential {
 }
 
 model PasskeyChallenge {
-  id        String               @id @default(uuid())
-  createdAt DateTime             @default(now())
-  expiresAt DateTime
-  challenge String               @unique
-  type      PasskeyChallengeType
-  user      User?                @relation(fields: [userId], references: [id], onDelete: Cascade)
-  userId    String?
+  id           String               @id @default(uuid())
+  createdAt    DateTime             @default(now())
+  expiresAt    DateTime
+  challenge    String               @unique
+  sessionNonce String
+  type         PasskeyChallengeType
+  user         User?                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId       String?
 
   @@index([type, challenge])
   @@index([expiresAt])

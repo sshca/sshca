@@ -6,7 +6,11 @@ import { completeKeyLogin } from "./mutations/auth/completeKeyLogin";
 import { completePasskeyLogin } from "./mutations/auth/completePasskeyLogin";
 import { completePasskeyRegistration } from "./mutations/auth/completePasskeyRegistration";
 import { createCustomCertificate } from "./mutations/auth/createCustomCertificate";
+import { beginPasskeyReauthentication } from "./mutations/auth/beginPasskeyReauthentication";
+import { completePasskeyReauthentication } from "./mutations/auth/completePasskeyReauthentication";
 import { deletePasskeyCredential } from "./mutations/auth/deletePasskeyCredential";
+import { reauthenticate } from "./mutations/auth/reauthenticate";
+import { renamePasskeyCredential } from "./mutations/auth/renamePasskeyCredential";
 import { firstUser } from "./mutations/auth/firstuser";
 import { generateHostKey } from "./mutations/auth/generateHostKey";
 import { generateKey } from "./mutations/auth/generateKey";
@@ -45,5 +49,9 @@ export const Mutation = {
   completePasskeyRegistration,
   beginPasskeyLogin,
   completePasskeyLogin,
+  beginPasskeyReauthentication,
+  completePasskeyReauthentication,
+  reauthenticate,
+  renamePasskeyCredential,
   deletePasskeyCredential,
 };

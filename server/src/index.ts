@@ -14,7 +14,12 @@ config();
 
 async function startApolloServer() {
   const server = new ApolloServer<{
-    user: { id?: string; fullLogin?: boolean; admin?: boolean };
+    user: {
+      id?: string;
+      fullLogin?: boolean;
+      admin?: boolean;
+      authTime?: number;
+    };
     req: Request;
     res: Response;
   }>({
@@ -39,6 +44,8 @@ async function startApolloServer() {
             : undefined;
           const id = typeof payload?.id === "string" ? payload.id : undefined;
           const fullLogin = Boolean(payload?.fullLogin);
+          const authTime =
+            typeof payload?.iat === "number" ? payload.iat * 1000 : undefined;
           const userData = id
             ? await prisma.user.findUnique({
                 where: { id },
@@ -51,7 +58,7 @@ async function startApolloServer() {
           return {
             req,
             res,
-            user: userData && id ? { id, fullLogin, admin } : {},
+            user: userData && id ? { id, fullLogin, admin, authTime } : {},
           };
         } catch {
           return { req, res, user: {} };

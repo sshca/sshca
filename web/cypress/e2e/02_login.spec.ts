@@ -37,13 +37,14 @@ describe("Authentication", () => {
     cy.contains("Admin").should("not.exist");
   });
 
-  it("Verifies normal users cannot login", () => {
+  it("Sends normal users to their account", () => {
     cy.visit("/");
     cy.get("input#Email").type("test2@example.com");
     cy.get("input#Password").type("development");
     cy.contains("Submit").click();
-    cy.contains("Only admins may login to management interface").should(
-      "be.visible"
-    );
+    cy.url().should("include", "/account");
+    cy.contains("test2@example.com").should("be.visible");
+    cy.visit("/dash");
+    cy.url().should("not.include", "/dash");
   });
 });
