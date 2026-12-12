@@ -184,6 +184,7 @@ jobs:
           record: true
           parallel: true
           group: "Github Actions"
+          browser: chrome
           install: false
           start: yarn run -T start
           working-directory: web
