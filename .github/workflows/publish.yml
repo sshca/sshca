@@ -13,7 +13,13 @@ jobs:
       run:
         working-directory: ./web
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.15.0
+          package-manager-cache: false
+      - name: Enable Corepack
+        run: npm install --global corepack@0.37.0 && corepack enable
       - name: Install Dependencies
         run: yarn --cwd .. --immutable
       - name: Build Web
@@ -24,7 +30,13 @@ jobs:
     name: "Build Server"
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.15.0
+          package-manager-cache: false
+      - name: Enable Corepack
+        run: npm install --global corepack@0.37.0 && corepack enable
       - name: Install Dependencies
         run: yarn --immutable
       - name: Build Server
@@ -37,14 +49,14 @@ jobs:
     name: "Lint Client"
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up Go
-        uses: actions/setup-go@v6
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version: 1.26
+          go-version: 1.27.5
 
       - name: golangci-lint
-        uses: golangci/golangci-lint-action@v9
+        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
         with:
           working-directory: sshca-client
   client:
@@ -52,17 +64,17 @@ jobs:
     needs: clientlint
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Go
-        uses: actions/setup-go@v6
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version: 1.26
+          go-version: 1.27.5
 
       - name: Build
         run: go build -v .
         working-directory: ./sshca-client
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: client
           path: ./sshca-client/sshca-client
@@ -70,14 +82,14 @@ jobs:
     name: "Lint Host"
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up Go
-        uses: actions/setup-go@v6
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version: 1.26
+          go-version: 1.27.5
 
       - name: golangci-lint
-        uses: golangci/golangci-lint-action@v9
+        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
         with:
           working-directory: sshca-host
   host:
@@ -85,17 +97,17 @@ jobs:
     needs: hostlint
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Go
-        uses: actions/setup-go@v6
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version: 1.26
+          go-version: 1.27.5
 
       - name: Build
         run: go build -v .
         working-directory: ./sshca-host
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: host
           path: ./sshca-host/sshca-host
@@ -104,7 +116,7 @@ jobs:
       # Label used to access the service container
       postgres:
         # Docker Hub image
-        image: postgres
+        image: postgres:18.7
         # Provide the password for postgres
         env:
           POSTGRES_PASSWORD: development
@@ -138,7 +150,13 @@ jobs:
     name: "Run Tests With Cypress"
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.15.0
+          package-manager-cache: false
+      - name: Enable Corepack
+        run: npm install --global corepack@0.37.0 && corepack enable
       - name: Setup Env
         run: |
           echo "DATABASE_URL=\"postgresql://development:development@localhost:5432/development\"" > .env
@@ -161,7 +179,7 @@ jobs:
           yarn run prisma migrate deploy
           yarn build
       - name: Cypress run
-        uses: cypress-io/github-action@v7
+        uses: cypress-io/github-action@0e7f4b3b230a150d0d6fc4ab044a593e2c497601 # v7.4.11
         with:
           record: true
           parallel: true
@@ -184,19 +202,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up QEMU
-        uses: docker/setup-qemu-action@v4
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Login to GitHub Container Registry
-        uses: docker/login-action@v4
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.repository_owner }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Build and push
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           platforms: linux/amd64
           push: true
@@ -222,17 +240,17 @@ jobs:
           ]
 
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-go@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version: 1.26
+          go-version: 1.27.5
 
       - name: Create Artifact
         run: |
           cd sshca-client
           GOOS=${{ matrix.target.os }} GOARCH=${{ matrix.target.arch }} go build -o sshca_client_${{ matrix.target.os }}_${{ matrix.target.arch }}
       - name: Upload Artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sshca_client_${{ matrix.target.os }}_${{ matrix.target.arch }}
           path: ./sshca-client/sshca_client_${{ matrix.target.os }}_${{ matrix.target.arch }}
@@ -256,17 +274,17 @@ jobs:
           ]
 
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-go@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version: 1.26
+          go-version: 1.27.5
 
       - name: Create Artifact
         run: |
           cd sshca-host
           GOOS=${{ matrix.target.os }} GOARCH=${{ matrix.target.arch }} go build -o sshca_host_${{ matrix.target.os }}_${{ matrix.target.arch }}
       - name: Upload Artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sshca_host_${{ matrix.target.os }}_${{ matrix.target.arch }}
           path: ./sshca-host/sshca_host_${{ matrix.target.os }}_${{ matrix.target.arch }}
@@ -280,24 +298,24 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Download Client Artifacts
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: sshca_client_*
           path: release-assets
           merge-multiple: true
 
       - name: Download Host Artifacts
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: sshca_host_*
           path: release-assets
           merge-multiple: true
 
       - name: Create Draft Release
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           tag_name: ${{ github.ref_name }}
           name: Release ${{ github.ref_name }}

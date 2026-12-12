@@ -15,7 +15,7 @@ clone:
 
 services:
   - name: database
-    image: postgres
+    image: postgres:18.7
     environment:
       POSTGRES_PASSWORD: development
       POSTGRES_USER: development
@@ -23,28 +23,31 @@ services:
 
 steps:
   - name: dependencies
-    image: node
+    image: node:26.15.0
     environment:
       CYPRESS_CACHE_FOLDER: /drone/src/cypress
     commands:
+      - npm install --global corepack@0.37.0 && corepack enable
       - yarn --immutable
 
   - name: backend
     depends_on:
       - dependencies
-    image: node
+    image: node:26.15.0
     commands:
+      - npm install --global corepack@0.37.0 && corepack enable
       - yarn --cwd server build
 
   - name: frontend
     depends_on:
       - dependencies
-    image: node
+    image: node:26.15.0
     commands:
+      - npm install --global corepack@0.37.0 && corepack enable
       - yarn --cwd web build
 
   - name: test
-    image: cypress/base
+    image: cypress/base:26.14.0
     environment:
       CYPRESS_RECORD_KEY:
         from_secret: CYPRESS_RECORD_KEY
@@ -58,6 +61,7 @@ steps:
       - backend
       - frontend
     commands:
+      - npm install --global corepack@0.37.0 && corepack enable
       - yarn --cwd server run prisma generate && yarn --cwd server run prisma migrate deploy
       - yarn start &
       - yarn run wait-on -c wait-on.config.js
