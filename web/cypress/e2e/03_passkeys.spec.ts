@@ -363,7 +363,6 @@ describe("Passkeys", () => {
         .should("eq", "Passkey confirmation required");
       cy.task("client:beginLogin").then((nonce) => {
         cy.visit(`/cli-login/${nonce}`);
-        cy.contains("button", "Confirm with passkey").click();
         cy.contains("Return to the terminal").should("be.visible");
         cy.task("client:waitForToken", { nonce }).then((token) => {
           cy.clearCookie("token");
@@ -393,6 +392,46 @@ describe("Passkeys", () => {
             .should("eq", "Passkey confirmation required");
         });
       });
+    });
+
+    cy.clearCookie("token");
+    cy.task("client:beginLogin").then((nonce) => {
+      cy.visit(`/cli-login/${nonce}`, {
+        onBeforeLoad(win) {
+          const credentials = win.navigator.credentials;
+          const originalGet = credentials.get.bind(credentials);
+          const page = win as Window & {
+            __passkeyGetCalls?: number;
+            __allowPasskey?: boolean;
+          };
+          page.__allowPasskey = false;
+          page.__passkeyGetCalls = 0;
+          credentials.get = ((
+            options?: CredentialRequestOptions,
+          ): Promise<Credential | null> => {
+            page.__passkeyGetCalls = (page.__passkeyGetCalls ?? 0) + 1;
+            if (!page.__allowPasskey) {
+              return Promise.reject(
+                new DOMException(
+                  "The operation either timed out or was not allowed.",
+                  "NotAllowedError",
+                ),
+              );
+            }
+            return originalGet(options);
+          }) as typeof credentials.get;
+        },
+      });
+      cy.window().its("__passkeyGetCalls").should("be.gte", 1);
+      cy.contains("Confirm with your passkey to continue.").should("be.visible");
+      cy.contains("timed out or was not allowed").should("not.exist");
+      cy.contains("NotAllowedError").should("not.exist");
+      cy.window().then((win) => {
+        (win as Window & { __allowPasskey?: boolean }).__allowPasskey = true;
+      });
+      cy.contains("button", "Confirm with passkey").should("be.enabled").click();
+      cy.contains("Return to the terminal").should("be.visible");
+      cy.task("client:waitForToken", { nonce });
     });
 
     let replay = "";
